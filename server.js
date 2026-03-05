@@ -1,7 +1,8 @@
 // ============================================================
-//  ROBLOX RELAY SERVER  —  server.js
+//  ROBLOX RELAY SERVER  —  server.js  (v2)
 //  Host this on Railway (free tier works fine)
 //  Receives pings from sender.lua → serves them to receiver.lua
+//  Now stores: jobId, placeId, username
 // ============================================================
 
 const express = require("express");
@@ -48,19 +49,20 @@ app.get("/time", auth, (req, res) => {
 
 /**
  * POST /ping
- * Sender posts here with { jobId, placeId }.
+ * Sender posts here with { jobId, placeId, username }.
  * Server stamps each ping with a server-side timestamp.
  */
 app.post("/ping", auth, (req, res) => {
-  const { jobId, placeId } = req.body;
+  const { jobId, placeId, username } = req.body;
 
-  if (!jobId || !placeId) {
-    return res.status(400).json({ error: "Missing jobId or placeId in body." });
+  if (!jobId || !placeId || !username) {
+    return res.status(400).json({ error: "Missing jobId, placeId, or username in body." });
   }
 
   const entry = {
-    jobId: String(jobId),
-    placeId: Number(placeId),
+    jobId:     String(jobId),
+    placeId:   Number(placeId),
+    username:  String(username),
     timestamp: Date.now(),
   };
 
@@ -72,7 +74,7 @@ app.post("/ping", auth, (req, res) => {
   }
 
   console.log(
-    `[PING RECEIVED] JobID: ${entry.jobId} | PlaceID: ${entry.placeId} | @ ${new Date(entry.timestamp).toISOString()}`
+    `[PING] User: ${entry.username} | JobID: ${entry.jobId} | PlaceID: ${entry.placeId} | @ ${new Date(entry.timestamp).toISOString()}`
   );
 
   res.json({ success: true, timestamp: entry.timestamp });
@@ -100,9 +102,10 @@ app.get("/latest", auth, (req, res) => {
   // Return only the most recent one
   const latest = fresh[fresh.length - 1];
   res.json({
-    found: true,
-    jobId: latest.jobId,
-    placeId: latest.placeId,
+    found:     true,
+    jobId:     latest.jobId,
+    placeId:   latest.placeId,
+    username:  latest.username,
     timestamp: latest.timestamp,
   });
 });
